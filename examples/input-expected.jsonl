@@ -1,0 +1,4 @@
+{"document_id": "invoice-001", "input": "Invoice 4471 from Northwind Supply, due 2025-03-14, total 1,280.00 EUR.", "expected": {"vendor": "Northwind Supply", "due": "2025-03-14", "total": 1280.0, "currency": "EUR"}}
+{"document_id": "invoice-001", "input": "Does invoice 4471 mention a purchase order number?", "expected": "No."}
+{"document_id": "invoice-002", "input": "Invoice 0092 from Harbor Freight Lines, due 2025-04-01, total 310.50 USD.", "expected": {"vendor": "Harbor Freight Lines", "due": "2025-04-01", "total": 310.5, "currency": "USD"}}
+{"document_id": "invoice-003", "input": "Invoice 7730 from Alder Print Shop, due 2025-04-09, total 96.00 GBP.", "expected": {"vendor": "Alder Print Shop", "due": "2025-04-09", "total": 96.0, "currency": "GBP"}}

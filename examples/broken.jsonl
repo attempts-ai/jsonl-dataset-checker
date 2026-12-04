@@ -1,0 +1,10 @@
+{"document_id": "a", "input": "What is the capital of France?", "expected": "Paris"}
+{'document_id': 'a', 'input': 'Single quotes are not JSON', 'expected': 'x'}
+
+{"document_id": "a", "input": "A trailing comma", "expected": "is not JSON either",}
+{"document_id": "b", "prompt": "These are not the field names the checker was told to read", "completion": "x"}
+{"input": "No group key on this row", "expected": "x"}
+["document_id", "input", "expected"]
+{"document_id": "b", "input": "The expected output is only spaces", "expected": "   "}
+{"document_id": "b", "messages": [{"role": "user", "content": "Hi"}, {"role": "bot", "content": "Hello"}]}
+{"document_id": "b", "messages": [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": ""}]}

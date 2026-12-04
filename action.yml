@@ -1,0 +1,78 @@
+name: JSONL Dataset Checker
+description: Check fine-tuning datasets in JSONL and mark each problem on its file and line.
+author: Attempts
+branding:
+  icon: check-square
+  color: orange
+
+inputs:
+  files:
+    description: >-
+      Files to check, one path or glob per line (for example data/**/*.jsonl). A line that starts with ! removes
+      matches. Paths are relative to the working directory.
+    required: true
+  input-field:
+    description: Field holding the input. Default input.
+    required: false
+    default: ''
+  expected-field:
+    description: Field holding the expected output. Default expected.
+    required: false
+    default: ''
+  group-field:
+    description: Field that groups related rows. Default document_id.
+    required: false
+    default: ''
+  groups:
+    description: Set to false to skip the group rules (no group field needed, no minimum number of groups).
+    required: false
+    default: 'true'
+  min-groups:
+    description: Distinct group values each file needs. Default 3.
+    required: false
+    default: ''
+  max-size-mb:
+    description: Largest file accepted, in megabytes. Default 50.
+    required: false
+    default: ''
+  any-extension:
+    description: Set to true to accept file names that do not end in .jsonl.
+    required: false
+    default: 'false'
+  max-problems:
+    description: Problems listed per file in the log; all are counted. Default 50.
+    required: false
+    default: ''
+  max-annotations:
+    description: Problems marked on the pull request. GitHub shows at most 10 error annotations per step. Default 10.
+    required: false
+    default: ''
+
+outputs:
+  files-checked:
+    description: Number of files checked.
+    value: ${{ steps.check.outputs.files-checked }}
+  files-failed:
+    description: Number of files with at least one problem.
+    value: ${{ steps.check.outputs.files-failed }}
+  problems:
+    description: Total number of problems found.
+    value: ${{ steps.check.outputs.problems }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        JDC_FILES: ${{ inputs.files }}
+        JDC_INPUT_FIELD: ${{ inputs.input-field }}
+        JDC_EXPECTED_FIELD: ${{ inputs.expected-field }}
+        JDC_GROUP_FIELD: ${{ inputs.group-field }}
+        JDC_GROUPS: ${{ inputs.groups }}
+        JDC_MIN_GROUPS: ${{ inputs.min-groups }}
+        JDC_MAX_SIZE_MB: ${{ inputs.max-size-mb }}
+        JDC_ANY_EXTENSION: ${{ inputs.any-extension }}
+        JDC_MAX_PROBLEMS: ${{ inputs.max-problems }}
+        JDC_MAX_ANNOTATIONS: ${{ inputs.max-annotations }}
+      run: node "$GITHUB_ACTION_PATH/dist/action.js"

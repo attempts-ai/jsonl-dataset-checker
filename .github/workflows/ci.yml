@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+
+  dist:
+    name: dist/ is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: git diff --exit-code -- dist
+
+  action:
+    name: Action on the examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Valid examples pass
+        uses: ./
+        with:
+          files: |
+            examples/*.jsonl
+            !examples/broken.jsonl
+      - name: The broken example fails
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          files: examples/broken.jsonl
+      - name: Check that it failed and counted the problems
+        env:
+          OUTCOME: ${{ steps.broken.outcome }}
+          PROBLEMS: ${{ steps.broken.outputs.problems }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$PROBLEMS" = "11"
