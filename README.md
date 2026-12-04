@@ -256,7 +256,9 @@ Two details that can surprise:
 
 ## Made by Attempts
 
-This checker comes from [Attempts](https://attempts.ai/), a platform for fine-tuning open models, where the same rules run when a dataset is uploaded. There is a [browser version](https://attempts.ai/tools/jsonl-dataset-checker/) that checks pasted text or a chosen file on your device, without uploading it.
+This checker comes from [Attempts](https://attempts.ai/), a managed fine-tuning service, where the same rules run when a dataset is uploaded. There is a [browser version](https://attempts.ai/tools/jsonl-dataset-checker/) that checks pasted text or a chosen file on your device, without uploading it.
+
+Attempts trains open-weight language models on your own data, scores them on examples held back from training, and serves them on dedicated GPUs through an authenticated API. Once a file passes here, the next steps are in the [Quickstart](https://attempts.ai/docs/); the [cost estimator](https://attempts.ai/tools/fine-tuning-cost-estimator/) gives a planning cost for a run first.
 
 ## Contributing and licence
 
