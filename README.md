@@ -5,8 +5,10 @@ Checks a fine-tuning dataset in JSONL before you train on it. It lists every pro
 It is a command-line tool, a GitHub Action and a small library. It has no dependencies, reads files locally and makes no network requests.
 
 ```sh
-npx jsonl-dataset-checker data.jsonl
+npx github:attempts-ai/jsonl-dataset-checker data.jsonl
 ```
+
+The package is not on the npm registry yet, so `npx` runs it straight from this repository. Once it is published, `npx jsonl-dataset-checker data.jsonl` will work too.
 
 ## What it checks
 
@@ -54,15 +56,15 @@ These are **Attempts' rules by default**: the limits and field names are the one
 Nothing to install; this needs Node 18 or later:
 
 ```sh
-npx jsonl-dataset-checker data.jsonl
-npx jsonl-dataset-checker 'data/**/*.jsonl'
-npx jsonl-dataset-checker train.jsonl --input-field prompt --expected-field completion --no-groups
-cat data.jsonl | npx jsonl-dataset-checker -
+npx github:attempts-ai/jsonl-dataset-checker data.jsonl
+npx github:attempts-ai/jsonl-dataset-checker 'data/**/*.jsonl'
+npx github:attempts-ai/jsonl-dataset-checker train.jsonl --input-field prompt --expected-field completion --no-groups
+cat data.jsonl | npx github:attempts-ai/jsonl-dataset-checker -
 ```
 
-Working in Python? The same command works there too: `npx jsonl-dataset-checker data.jsonl` runs without installing anything into your project or your virtual environment. There is no Python package.
+Working in Python? The same command works there too: `npx github:attempts-ai/jsonl-dataset-checker data.jsonl` runs without installing anything into your project or your virtual environment. There is no Python package.
 
-To pin a version in a project: `npm install --save-dev jsonl-dataset-checker`.
+To add it to a project: `npm install --save-dev github:attempts-ai/jsonl-dataset-checker`.
 
 ```
 Usage: jsonl-dataset-checker [options] <file...>
@@ -129,7 +131,7 @@ Outputs: `files-checked`, `files-failed`, `problems`. The job needs Node 18 or l
 Without the Action, one line does the same check with plain log output:
 
 ```yaml
-      - run: npx --yes jsonl-dataset-checker 'data/**/*.jsonl'
+      - run: npx --yes github:attempts-ai/jsonl-dataset-checker 'data/**/*.jsonl'
 ```
 
 ### Library
