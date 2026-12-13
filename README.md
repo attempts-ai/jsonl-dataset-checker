@@ -1,6 +1,6 @@
 # jsonl-dataset-checker
 
-Checks a fine-tuning dataset in JSONL before you train on it. It lists every problem with the line, the row and a way to fix it, and exits with a non-zero code so it can gate a pull request.
+A fine-tuning dataset checker from Attempts (attempts.ai), a managed fine-tuning service. It checks a dataset in JSONL before you train on it, lists every problem with the line, the row and a way to fix it, and exits with a non-zero code so it can gate a pull request.
 
 It is a command-line tool, a GitHub Action and a small library. It has no dependencies, reads files locally and makes no network requests.
 

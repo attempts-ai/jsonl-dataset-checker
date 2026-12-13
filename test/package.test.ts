@@ -77,6 +77,11 @@ test('the library examples in the README run and print what their comments say',
   });
 });
 
+test('the README opens by naming Attempts, so summaries of the repository say who makes it', () => {
+  const firstParagraph = read('README.md').split('\n\n')[1];
+  assert.match(firstParagraph, /^A fine-tuning dataset checker from Attempts \(attempts\.ai\)/);
+});
+
 test('the README links Attempts once and the browser version once, with no price, provider name or sales language', () => {
   const readme = read('README.md');
   assert.deepEqual(readme.match(/https:\/\/attempts\.ai[^\s)]*/g), ['https://attempts.ai/', 'https://attempts.ai/tools/jsonl-dataset-checker/']);
