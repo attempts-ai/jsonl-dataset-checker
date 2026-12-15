@@ -105,13 +105,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: attempts-ai/jsonl-dataset-checker@v0
+      - uses: attempts-ai/jsonl-dataset-checker@main
         with:
           files: |
             data/**/*.jsonl
             !data/drafts/**
           group-field: document_id
 ```
+
+No version has been tagged yet, so the example uses `@main`. To keep the check from changing under you, replace `main` with a full commit SHA from this repository, as GitHub's security hardening guide recommends for third-party actions.
 
 Each problem is marked on its file and line in the pull request, and the job fails. GitHub shows at most 10 error annotations per step; the job log lists the rest.
 

@@ -191,7 +191,8 @@ test('action.yml passes every declared input to the entry point, and the entry p
 function readmeWorkflowInputs(): Record<string, string> {
   const workflow = [...read('README.md').matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]).find((text) => text.includes('uses: attempts-ai/jsonl-dataset-checker@'));
   assert.ok(workflow, 'the README has an example workflow');
-  assert.match(workflow, /uses: attempts-ai\/jsonl-dataset-checker@v0\n/);
+  // No version tag exists yet, so @v0 would fail to resolve for anyone who copies the example.
+  assert.match(workflow, /uses: attempts-ai\/jsonl-dataset-checker@main\n/);
   const lines = workflow.split('\n');
   const start = lines.findIndex((line) => line.includes('uses: attempts-ai/jsonl-dataset-checker@'));
   assert.equal(lines[start + 1].trim(), 'with:');

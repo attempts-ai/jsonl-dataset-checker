@@ -25,4 +25,4 @@ npm test
 
 ## Releasing (maintainers)
 
-Update `CHANGELOG.md` and the version in `package.json`, run `npm test`, then tag `vX.Y.Z`, publish to npm and move the `v0` tag that the Action examples use.
+Update `CHANGELOG.md` and the version in `package.json`, run `npm test`, then tag `vX.Y.Z`, publish to npm and create or move the `v0` tag. The first time `v0` exists, change the README's Action example from `@main` to `@v0`, and the test in `test/action.test.ts` that pins it.
