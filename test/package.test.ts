@@ -55,11 +55,17 @@ test('the rules table in the README covers every check', () => {
 });
 
 test('the sample output in the README is what the command prints', () => {
-  const block = /```console\n\$ npx jsonl-dataset-checker (.*)\n([\s\S]*?)```/.exec(read('README.md'));
+  const block = /```console\n\$ npx github:attempts-ai\/jsonl-dataset-checker (.*)\n([\s\S]*?)```/.exec(read('README.md'));
   assert.ok(block, 'the README has a sample');
   const run = cli(block[1].split(' '));
   assert.equal(run.code, 1);
   assert.equal(block[2], run.stdout);
+});
+
+test('every npx command in the README runs from GitHub, because the package is not on the npm registry', () => {
+  const commands = read('README.md').match(/\bnpx (?:--yes )?\S+/g) ?? [];
+  assert.ok(commands.length > 0);
+  for (const command of commands) assert.match(command, /^npx (?:--yes )?github:attempts-ai\/jsonl-dataset-checker`?$/);
 });
 
 test('the library examples in the README run and print what their comments say', () => {

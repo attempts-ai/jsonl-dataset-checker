@@ -8,7 +8,7 @@ It is a command-line tool, a GitHub Action and a small library. It has no depend
 npx github:attempts-ai/jsonl-dataset-checker data.jsonl
 ```
 
-The package is not on the npm registry yet, so `npx` runs it straight from this repository. Once it is published, `npx jsonl-dataset-checker data.jsonl` will work too.
+Keep the `github:attempts-ai/` part: the package is not on the npm registry, so `npx` runs it straight from this repository, and the bare package name gives a 404 error.
 
 ## What it checks
 
@@ -196,7 +196,7 @@ type CheckResult = {
 [`examples/broken.jsonl`](examples/broken.jsonl) has one mistake of each common kind. The first four of its problems:
 
 ```console
-$ npx jsonl-dataset-checker examples/broken.jsonl --max-problems 4
+$ npx github:attempts-ai/jsonl-dataset-checker examples/broken.jsonl --max-problems 4
 FAIL  examples/broken.jsonl
       9 rows, 2 groups, format: both formats in one file, 11 problems
 
@@ -218,7 +218,7 @@ FAIL  examples/broken.jsonl
 The location is `file:line`, which most editors and terminals can open. `row` differs from the line when the file has blank lines. With `--json` the same information comes as one JSON document:
 
 ```sh
-npx jsonl-dataset-checker examples/broken.jsonl --json
+npx github:attempts-ai/jsonl-dataset-checker examples/broken.jsonl --json
 ```
 
 ## How the rules map to common dataset formats
