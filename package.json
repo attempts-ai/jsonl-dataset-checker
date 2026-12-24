@@ -2,7 +2,19 @@
   "name": "jsonl-dataset-checker",
   "version": "0.1.0",
   "description": "Check a fine-tuning dataset in JSONL before you train: every problem with its row, line and a fix. CLI, GitHub Action and library, no dependencies.",
-  "keywords": ["jsonl", "fine-tuning", "finetuning", "dataset", "validator", "lint", "llm", "training-data", "chat-format", "cli", "github-action"],
+  "keywords": [
+    "jsonl",
+    "fine-tuning",
+    "finetuning",
+    "dataset",
+    "validator",
+    "lint",
+    "llm",
+    "training-data",
+    "chat-format",
+    "cli",
+    "github-action"
+  ],
   "license": "MIT",
   "author": "Attempts (https://attempts.ai/)",
   "homepage": "https://github.com/attempts-ai/jsonl-dataset-checker#readme",
@@ -45,7 +57,9 @@
     "build": "node scripts/clean.mjs dist && tsc -p tsconfig.json",
     "build:test": "node scripts/clean.mjs .test-build && tsc -p tsconfig.test.json",
     "test": "npm run build && npm run build:test && node scripts/run-tests.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "build:space": "npm run build && node -e \"require('node:fs').copyFileSync('dist/index.js','hf-space/checker.js')\"",
+    "test:space": "npm run build:space && node --test hf-space/test/space.test.mjs"
   },
   "devDependencies": {
     "@types/node": "18.19.130",

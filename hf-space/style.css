@@ -1,0 +1,16 @@
+:root{--fg:#111827;--muted:#6b7280;--line:#e5e7eb;--bg:#fff;--soft:#f9fafb;--ok:#047857;--bad:#b91c1c;--accent:#4f46e5}
+@media (prefers-color-scheme:dark){:root{--fg:#f3f4f6;--muted:#9ca3af;--line:#374151;--bg:#0b0f19;--soft:#111827;--ok:#34d399;--bad:#f87171;--accent:#818cf8}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+main{max-width:880px;margin:0 auto;padding:28px 18px 60px}h1{font-size:26px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 22px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;background:var(--soft)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;cursor:pointer}#drop.over{border-color:var(--accent)}
+textarea,input[type=text],select{width:100%;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+textarea{min-height:170px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:3px}.go{margin-top:12px;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-weight:600;cursor:pointer}
+.hidden{display:none}.verdict{font-size:20px;font-weight:700}.verdict.err{font-size:16px;font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin:6px 0 12px}.stats b{color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;border-top:1px solid var(--line);padding:7px 6px;vertical-align:top}th{color:var(--muted);font-weight:500}
+td.loc{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:12px}.fix{color:var(--muted)}
+.cta{border-color:var(--accent)}.cta a{color:var(--accent);font-weight:600}.small{font-size:13px;color:var(--muted)}a{color:var(--accent)}

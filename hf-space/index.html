@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSONL Fine-Tuning Dataset Checker</title>
+<meta name="description" content="Check a JSONL fine-tuning dataset before you train: invalid JSON, chat message roles, last assistant turn, empty fields, encoding. Runs in your browser; nothing is uploaded.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>JSONL fine-tuning dataset checker</h1>
+  <p class="sub">Find every broken row before your training job does. Runs in your browser: your file is never uploaded.</p>
+
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="file">Upload a file</button>
+      <button role="tab" aria-selected="false" data-tab="paste">Paste rows</button>
+      <button role="tab" aria-selected="false" data-tab="hub">From the Hub</button>
+    </div>
+
+    <div data-panel="file">
+      <div id="drop" tabindex="0">Drop a <b>.jsonl</b> file here, or click to choose one
+        <input id="file" type="file" accept=".jsonl,.json,.txt,application/jsonl" class="hidden">
+      </div>
+    </div>
+    <div data-panel="paste" class="hidden">
+      <textarea id="paste" spellcheck="false" placeholder='{"messages": [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello!"}]}'></textarea>
+      <button class="go" id="checkPaste">Check rows</button>
+      <button class="go" id="loadBroken" style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Try a broken example</button>
+    </div>
+    <div data-panel="hub" class="hidden">
+      <label for="hub">A JSONL file in a public dataset repo: a URL, or <code>owner/dataset/path/to/file.jsonl</code></label>
+      <input id="hub" type="text" placeholder="https://huggingface.co/datasets/owner/name/blob/main/train.jsonl">
+      <button class="go" id="checkHub">Fetch and check</button>
+      <p class="small">The file is downloaded straight from the Hub into this page and checked here.</p>
+    </div>
+
+    <div class="row">
+      <div><label for="preset">Rules</label>
+        <select id="preset">
+          <option value="general">General chat / prompt–completion</option>
+          <option value="attempts">Attempts upload rules (group key, 50 MB)</option>
+        </select></div>
+      <div><label for="fin">Input field</label><input id="fin" type="text" value="input"></div>
+      <div><label for="fexp">Expected-output field</label><input id="fexp" type="text" value="expected"></div>
+      <div><label for="fgrp">Group field</label><input id="fgrp" type="text" value="document_id"></div>
+    </div>
+    <p class="small">Chat rows (<code>{"messages": [...]}</code>) are detected automatically. For prompt/completion files set the fields to <code>prompt</code> and <code>completion</code>.</p>
+  </div>
+
+  <div id="out" class="card hidden" aria-live="polite">
+    <div id="verdict" class="verdict"></div>
+    <div class="stats"><span>Rows <b id="sRows"></b></span><span>Format <b id="sFormat"></b></span><span>Groups <b id="sGroups"></b></span><span>Problems <b id="sProblems"></b></span></div>
+    <table id="tbl"><thead><tr><th>Where</th><th>Problem</th><th>How to fix it</th></tr></thead><tbody></tbody></table>
+    <p id="more" class="small"></p>
+  </div>
+
+  <div id="cta" class="card cta hidden">
+    <b>Dataset passes? Train a model on it.</b> <a href="https://attempts.ai/?utm_source=huggingface&amp;utm_medium=space&amp;utm_campaign=jsonl-checker" target="_blank" rel="noopener">Attempts</a> fine-tunes an open base model on your JSONL and deploys it behind an API, paid from prepaid credits. No GPUs to manage.
+  </div>
+
+  <p class="small">Open source (MIT): <a href="https://github.com/attempts-ai/jsonl-dataset-checker" target="_blank" rel="noopener">github.com/attempts-ai/jsonl-dataset-checker</a> — also a CLI (<code>npx github:attempts-ai/jsonl-dataset-checker data.jsonl</code>) and a GitHub Action. Made by <a href="https://attempts.ai/?utm_source=huggingface&amp;utm_medium=space&amp;utm_campaign=jsonl-checker" target="_blank" rel="noopener">Attempts</a>.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
