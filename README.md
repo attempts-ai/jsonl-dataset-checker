@@ -2,7 +2,7 @@
 
 A fine-tuning dataset checker from Attempts (attempts.ai), a managed fine-tuning service. It checks a dataset in JSONL before you train on it, lists every problem with the line, the row and a way to fix it, and exits with a non-zero code so it can gate a pull request.
 
-It is a command-line tool, a GitHub Action and a small library. It has no dependencies, reads files locally and makes no network requests.
+It is a command-line tool, a pre-commit hook, a GitHub Action and a small library. It has no dependencies, reads files locally and makes no network requests.
 
 ```sh
 npx github:attempts-ai/jsonl-dataset-checker data.jsonl
@@ -89,6 +89,26 @@ Usage: jsonl-dataset-checker [options] <file...>
 | 2 | The command could not run: bad arguments, or a file that cannot be read. |
 
 Colour is used only when the output is a terminal, and never when `NO_COLOR` is set. Files are read in pieces, so a large file is not held in memory as one string.
+
+### pre-commit
+
+To check datasets before they are committed, add this to `.pre-commit-config.yaml` ([pre-commit](https://pre-commit.com/) itself has to be installed):
+
+```yaml
+repos:
+  - repo: https://github.com/attempts-ai/jsonl-dataset-checker
+    rev: 0689a154e4150ca013b52ff9ca2b3e631a17f5b9
+    hooks:
+      - id: jsonl-dataset-checker
+        args: [--no-groups]
+```
+
+Then run `pre-commit install` once. A commit with a broken row is stopped, and the problem is listed with its line and a fix. `pre-commit run jsonl-dataset-checker --all-files` checks the datasets already in the repository.
+
+- The `check-json` hook from `pre-commit-hooks` does not cover these files: it runs on files pre-commit recognises as JSON, and `.jsonl` is not one of them (tested with pre-commit 4.7.0 and pre-commit-hooks v6.0.0).
+- `args` takes the command line options above. `--no-groups` skips the group key that Attempts asks for; remove it if you train there. For other field names use, for example, `args: [--no-groups, --input-field, prompt, --expected-field, completion]`.
+- Every `.jsonl` file in the commit is checked. If some are not training data, such as logs, limit the hook with `files: ^data/.*\.jsonl$`.
+- `rev` is a full commit SHA because no version has been tagged yet.
 
 ### GitHub Actions
 
