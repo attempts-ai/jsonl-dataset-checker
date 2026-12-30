@@ -1,0 +1,7 @@
+# https://pre-commit.com: checks the .jsonl files in a commit. See "pre-commit" in the README.
+- id: jsonl-dataset-checker
+  name: check JSONL fine-tuning datasets
+  description: Checks every row of a fine-tuning dataset in JSONL and lists each problem with its line and a fix.
+  entry: jsonl-dataset-checker
+  language: node
+  files: (?i)\.jsonl$
