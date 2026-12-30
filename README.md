@@ -47,6 +47,7 @@ These are **Attempts' rules by default**: the limits and field names are the one
 - Token counts, context length or cost.
 - The order of roles inside a chat, the content of messages before the last one, or whether `tools` and `tool_calls` follow a function schema.
 - Duplicate rows, or the same example under two group values.
+- Whether an answer that should be JSON is stored as text. A bare object in `expected` passes; see [When the answer is JSON](#when-the-answer-is-json).
 - Whether a particular base model or training service accepts the file. Their own validation has the last word.
 
 ## Quick start
@@ -253,6 +254,36 @@ npx github:attempts-ai/jsonl-dataset-checker examples/broken.jsonl --json
 | A single `text` field | `--input-field text --expected-field text --no-groups` checks that every row has non-empty text. |
 | `conversations` with `from` and `value` (the ShareGPT layout) | Not supported. Convert to `messages` with `role` and `content` first. |
 | A JSON array in a `.json` file | Not supported. Write each item on its own line; the checker tells you when it sees an array. |
+
+### When the answer is JSON
+
+If the model should reply in JSON, store that JSON as text:
+
+```json
+{"input": "Invoice 0092, total 310.50 USD, no PO number.", "expected": "{\"total\": 310.5, \"po_number\": null}"}
+```
+
+A bare object, `"expected": {"total": 310.5, "po_number": null}`, passes this checker, because Attempts accepts it on upload. It is still a mistake to train on it. A model learns text, so something has to turn the object into text first, and Python's `str()` writes `{'total': 310.5, 'po_number': None}`. That is not valid JSON, and the model learns to copy it. This applies when you train on Attempts too; other trainers may do the same, or refuse the row.
+
+This script writes a copy of `data.jsonl` with every bare object or list in `expected` turned into JSON text. Other rows keep their values:
+
+```python
+import json
+
+field = "expected"
+with open("data.jsonl", encoding="utf-8") as source, open("data-text.jsonl", "w", encoding="utf-8") as target:
+    for line in source:
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if isinstance(row.get(field), (dict, list)):
+            row[field] = json.dumps(row[field], ensure_ascii=False)
+        target.write(json.dumps(row) + "\n")
+```
+
+Do the same for `input` if it holds objects. In chat rows, write the assistant's `content` as text in the same way. [`examples/input-expected.jsonl`](examples/input-expected.jsonl) has three rows with JSON answers.
+
+### Notes on chat rows and groups
 
 Notes for chat data:
 

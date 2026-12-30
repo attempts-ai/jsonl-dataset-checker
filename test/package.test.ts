@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { CHECKER_MESSAGES, checkJsonl } from '../src/index.js';
 import { USAGE } from '../src/cli.js';
-import { cli, root, runNode } from './helpers.js';
+import { cli, root, runNode, tempDir } from './helpers.js';
 
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const pkg = JSON.parse(read('package.json')) as Record<string, any>;
@@ -23,6 +23,14 @@ test('the two valid examples pass with the default field names, one per format, 
     assert.ok(result.groups < result.rows, `${file}: one group has more than one row`);
     assert.ok(text.endsWith('\n'), file);
   }
+});
+
+test('the input and expected example writes JSON answers as text, because a trainer may turn a bare object into invalid JSON', () => {
+  const answers = read('examples/input-expected.jsonl').trim().split('\n').map((line) => (JSON.parse(line) as { expected: unknown }).expected);
+  assert.ok(answers.every((answer) => typeof answer === 'string'));
+  const json = answers.filter((answer) => (answer as string).startsWith('{'));
+  assert.equal(json.length, 3);
+  for (const answer of json) assert.deepEqual(Object.keys(JSON.parse(answer as string)), ['vendor', 'due', 'total', 'currency']);
 });
 
 test('the broken example has one problem of each kind the row rules report', () => {
@@ -66,6 +74,27 @@ test('every npx command in the README runs from GitHub, because the package is n
   const commands = read('README.md').match(/\bnpx (?:--yes )?\S+/g) ?? [];
   assert.ok(commands.length > 0);
   for (const command of commands) assert.match(command, /^npx (?:--yes )?github:attempts-ai\/jsonl-dataset-checker`?$/);
+});
+
+test('the Python script in the README turns bare JSON answers into text and leaves everything else as it was', (t) => {
+  const script = /```python\n([\s\S]*?)```/.exec(read('README.md'));
+  assert.ok(script, 'the README has the script');
+  const dir = tempDir(t);
+  const rows = [
+    { document_id: 'a', input: 'Café bill', expected: { paid: true, po: null, shop: 'Café' } },
+    { document_id: 'b', input: 'Items?', expected: ['x', 'y'] },
+    { document_id: 'c', input: 'Paid?', expected: 'No.' },
+    { document_id: 'd', messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello' }] },
+  ];
+  writeFileSync(join(dir, 'data.jsonl'), rows.map((row) => JSON.stringify(row)).join('\n\n') + '\n');
+  const run = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-'], { cwd: dir, input: script[1], encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const text = readFileSync(join(dir, 'data-text.jsonl'), 'utf8');
+  assert.equal(checkJsonl(text).accepted, true);
+  const [first, second, ...rest] = text.trim().split('\n').map((line) => JSON.parse(line) as Record<string, unknown>);
+  assert.equal(first.expected, '{"paid": true, "po": null, "shop": "Café"}');
+  assert.equal(second.expected, '["x", "y"]');
+  assert.deepEqual(rest, rows.slice(2));
 });
 
 test('the library examples in the README run and print what their comments say', () => {
