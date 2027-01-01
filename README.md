@@ -99,7 +99,7 @@ To check datasets before they are committed, add this to `.pre-commit-config.yam
 ```yaml
 repos:
   - repo: https://github.com/attempts-ai/jsonl-dataset-checker
-    rev: 0689a154e4150ca013b52ff9ca2b3e631a17f5b9
+    rev: 3bbc822a7de34430384dd7b61bc5d725b4921c1f
     hooks:
       - id: jsonl-dataset-checker
         args: [--no-groups]
