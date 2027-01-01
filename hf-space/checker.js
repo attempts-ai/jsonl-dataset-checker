@@ -24,6 +24,8 @@ export const CHECKER_MESSAGES = {
     tools: 'tools must be a list of objects',
     groups: 'Need at least 3 distinct group keys to create train/val/test splits',
 };
+/** Lines kept for a warning; its rows are all counted. */
+export const MAX_WARNING_LINES = 5;
 function wholeNumber(name, value, fallback) {
     if (value === undefined)
         return fallback;
@@ -59,7 +61,7 @@ function truthy(value) {
         return Object.keys(value).length > 0;
     return true;
 }
-/** Text that is not blank, or any object or list (kept as JSON, so never empty). */
+/** Text that is not blank, or any object or list (accepted, so never empty; holdsBareJson covers what a trainer may make of it). */
 function hasText(value) {
     if (typeof value === 'string')
         return !BLANK.test(value);
@@ -140,6 +142,15 @@ function rowProblems(row, fields, requireGroups) {
     }
     return { messages: found, chat, group: hasGroup ? groupText(groupValue) : null };
 }
+/** An input or expected value that is an object or a list, not text. Python's str() would turn it into invalid JSON. */
+const holdsBareJson = (row, fields) => [fields.input, fields.expected].some((field) => { const value = own(row, field); return typeof value === 'object' && value !== null; });
+const bareJsonWarning = (fields) => ({
+    code: 'json-not-text',
+    rows: 0,
+    lines: [],
+    message: `${quoted(fields.input)} or ${quoted(fields.expected)} holds a bare JSON object or list`,
+    fix: 'A model is trained on text, and a trainer may convert this with single quotes, True and None, which is not valid JSON. Attempts does. Store the JSON as text: json.dumps(value) in Python, JSON.stringify(value) in JavaScript.',
+});
 /** Trims the field names; an empty one keeps the default. */
 export function resolveFields(raw = {}) {
     const pick = (key) => (raw[key] ?? '').trim() || DEFAULT_FIELDS[key];
@@ -160,6 +171,7 @@ function session(fields, set, first = []) {
     let rows = 0;
     let chatRows = 0;
     let pairRows = 0;
+    const bareJson = bareJsonWarning(fields);
     return {
         line(line) {
             index += 1;
@@ -187,6 +199,11 @@ function session(fields, set, first = []) {
                 pairRows += 1;
             if (checked.group !== null)
                 groups.add(checked.group);
+            if (!checked.chat && holdsBareJson(value, fields)) {
+                bareJson.rows += 1;
+                if (bareJson.lines.length < MAX_WARNING_LINES)
+                    bareJson.lines.push(index);
+            }
             for (const [message, fix] of checked.messages)
                 add(rows, index, message, fix);
         },
@@ -198,7 +215,7 @@ function session(fields, set, first = []) {
                 add(null, null, message, `Found ${groups.size} distinct ${quoted(fields.group)} ${groups.size === 1 ? 'value' : 'values'}. The data is split by group into training, validation and test, and each split needs at least one group. Add more groups, or give unrelated rows their own values.`);
             }
             const format = chatRows > 0 && pairRows > 0 ? 'mixed' : chatRows > 0 ? 'chat' : pairRows > 0 ? 'input-expected' : 'none';
-            return { rows, format, groups: groups.size, problems, problemCount, truncated: problemCount > problems.length, accepted: problemCount === 0 };
+            return { rows, format, groups: groups.size, problems, problemCount, truncated: problemCount > problems.length, accepted: problemCount === 0, warnings: bareJson.rows > 0 ? [bareJson] : [] };
         },
     };
 }
@@ -241,7 +258,7 @@ export function decodeUtf8(bytes) {
 export const encodingProblem = () => ({ row: null, line: null, message: CHECKER_MESSAGES.encoding, fix: 'Save the file again as UTF-8. Spreadsheet and Windows exports often use another encoding by default.' });
 const unread = (first, set) => {
     const problems = first.slice(0, set.maxProblems);
-    return { rows: 0, format: 'none', groups: 0, problems, problemCount: first.length, truncated: first.length > problems.length, accepted: false };
+    return { rows: 0, format: 'none', groups: 0, problems, problemCount: first.length, truncated: first.length > problems.length, accepted: false, warnings: [] };
 };
 /**
  * Checks a file held in memory: name and size first, then the encoding, then the rows. `read` is called only for a

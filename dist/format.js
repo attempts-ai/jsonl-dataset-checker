@@ -30,7 +30,12 @@ export function where(file, problem) {
     return `${file}:${problem.line}`;
 }
 export function summaryLine(result) {
-    return `${plural(result.rows, 'row')}, ${plural(result.groups, 'group')}, format: ${FORMATS[result.format]}, ${plural(result.problemCount, 'problem')}`;
+    return `${plural(result.rows, 'row')}, ${plural(result.groups, 'group')}, format: ${FORMATS[result.format]}, ${plural(result.problemCount, 'problem')}${result.warnings.length > 0 ? `, ${plural(result.warnings.length, 'warning')}` : ''}`;
+}
+/** "3 rows (lines 2, 5, 9)", with the number left out when only the first lines are kept. */
+export function warningRows({ rows, lines }) {
+    const more = rows > lines.length ? ` and ${(rows - lines.length).toLocaleString('en-US')} more` : '';
+    return `${plural(rows, 'row')} (${rows === 1 ? 'line' : 'lines'} ${lines.join(', ')}${more})`;
 }
 export function formatReport(report, color) {
     const paint = painter(color);
@@ -45,6 +50,9 @@ export function formatReport(report, color) {
     }
     if (result.truncated)
         lines.push('', `  ${paint('2', `… and ${plural(result.problemCount - result.problems.length, 'more problem')}. Raise --max-problems to list them.`)}`);
+    for (const warning of result.warnings) {
+        lines.push('', `  ${paint('36', `${file}:${warning.lines[0]}`)}  ${paint('33', `warning  ${printable(warning.message)}`)}: ${warningRows(warning)}`, `      ${printable(warning.fix)}`);
+    }
     return `${lines.join('\n')}\n`;
 }
 export function formatTotals(reports, color) {

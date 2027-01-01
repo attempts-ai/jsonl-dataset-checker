@@ -34,6 +34,18 @@ export type Problem = {
     message: string;
     fix: string;
 };
+/** Rows that pass every rule but would teach the wrong thing. A warning never changes `accepted`. */
+export type Warning = {
+    code: 'json-not-text';
+    /** How many rows it applies to. */
+    rows: number;
+    /** The lines of the first of them, up to MAX_WARNING_LINES. */
+    lines: number[];
+    message: string;
+    fix: string;
+};
+/** Lines kept for a warning; its rows are all counted. */
+export declare const MAX_WARNING_LINES = 5;
 export type DetectedFormat = 'input-expected' | 'chat' | 'mixed' | 'none';
 export type CheckResult = {
     rows: number;
@@ -44,6 +56,7 @@ export type CheckResult = {
     problemCount: number;
     truncated: boolean;
     accepted: boolean;
+    warnings: Warning[];
 };
 export type CheckOptions = {
     /** Problems kept in `problems`; `problemCount` still counts all of them. Default 50. */

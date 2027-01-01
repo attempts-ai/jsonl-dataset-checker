@@ -42,6 +42,7 @@ Exit codes:
   0  every file passes
   1  at least one file has problems
   2  the command could not run: bad arguments, or a file that cannot be read
+A warning does not change the exit code.
 `;
 
 export class UsageError extends Error {}

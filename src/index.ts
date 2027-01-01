@@ -36,6 +36,18 @@ export type Problem = {
   message: string;
   fix: string;
 };
+/** Rows that pass every rule but would teach the wrong thing. A warning never changes `accepted`. */
+export type Warning = {
+  code: 'json-not-text';
+  /** How many rows it applies to. */
+  rows: number;
+  /** The lines of the first of them, up to MAX_WARNING_LINES. */
+  lines: number[];
+  message: string;
+  fix: string;
+};
+/** Lines kept for a warning; its rows are all counted. */
+export const MAX_WARNING_LINES = 5;
 export type DetectedFormat = 'input-expected' | 'chat' | 'mixed' | 'none';
 export type CheckResult = {
   rows: number;
@@ -46,6 +58,7 @@ export type CheckResult = {
   problemCount: number;
   truncated: boolean;
   accepted: boolean;
+  warnings: Warning[];
 };
 
 export type CheckOptions = {
@@ -97,7 +110,7 @@ function truthy(value: unknown): boolean {
   return true;
 }
 
-/** Text that is not blank, or any object or list (kept as JSON, so never empty). */
+/** Text that is not blank, or any object or list (accepted, so never empty; holdsBareJson covers what a trainer may make of it). */
 function hasText(value: unknown): boolean {
   if (typeof value === 'string') return !BLANK.test(value);
   return typeof value === 'object' && value !== null;
@@ -171,6 +184,18 @@ function rowProblems(row: Record<string, unknown>, fields: CheckerFields, requir
   return { messages: found, chat, group: hasGroup ? groupText(groupValue) : null };
 }
 
+/** An input or expected value that is an object or a list, not text. Python's str() would turn it into invalid JSON. */
+const holdsBareJson = (row: Record<string, unknown>, fields: CheckerFields): boolean =>
+  [fields.input, fields.expected].some((field) => { const value = own(row, field); return typeof value === 'object' && value !== null; });
+
+const bareJsonWarning = (fields: CheckerFields): Warning => ({
+  code: 'json-not-text',
+  rows: 0,
+  lines: [],
+  message: `${quoted(fields.input)} or ${quoted(fields.expected)} holds a bare JSON object or list`,
+  fix: 'A model is trained on text, and a trainer may convert this with single quotes, True and None, which is not valid JSON. Attempts does. Store the JSON as text: json.dumps(value) in Python, JSON.stringify(value) in JavaScript.',
+});
+
 /** Trims the field names; an empty one keeps the default. */
 export function resolveFields(raw: Partial<Record<keyof CheckerFields, string | null | undefined>> = {}): CheckerFields {
   const pick = (key: keyof CheckerFields) => (raw[key] ?? '').trim() || DEFAULT_FIELDS[key];
@@ -194,6 +219,7 @@ function session(fields: CheckerFields, set: Settings, first: Problem[] = []): S
   let rows = 0;
   let chatRows = 0;
   let pairRows = 0;
+  const bareJson = bareJsonWarning(fields);
 
   return {
     line(line: string) {
@@ -216,6 +242,10 @@ function session(fields: CheckerFields, set: Settings, first: Problem[] = []): S
       const checked = rowProblems(value, fields, set.requireGroups);
       if (checked.chat) chatRows += 1; else pairRows += 1;
       if (checked.group !== null) groups.add(checked.group);
+      if (!checked.chat && holdsBareJson(value, fields)) {
+        bareJson.rows += 1;
+        if (bareJson.lines.length < MAX_WARNING_LINES) bareJson.lines.push(index);
+      }
       for (const [message, fix] of checked.messages) add(rows, index, message, fix);
     },
     finish() {
@@ -225,7 +255,7 @@ function session(fields: CheckerFields, set: Settings, first: Problem[] = []): S
         add(null, null, message, `Found ${groups.size} distinct ${quoted(fields.group)} ${groups.size === 1 ? 'value' : 'values'}. The data is split by group into training, validation and test, and each split needs at least one group. Add more groups, or give unrelated rows their own values.`);
       }
       const format: DetectedFormat = chatRows > 0 && pairRows > 0 ? 'mixed' : chatRows > 0 ? 'chat' : pairRows > 0 ? 'input-expected' : 'none';
-      return { rows, format, groups: groups.size, problems, problemCount, truncated: problemCount > problems.length, accepted: problemCount === 0 };
+      return { rows, format, groups: groups.size, problems, problemCount, truncated: problemCount > problems.length, accepted: problemCount === 0, warnings: bareJson.rows > 0 ? [bareJson] : [] };
     },
   };
 }
@@ -270,7 +300,7 @@ export const encodingProblem = (): Problem => ({ row: null, line: null, message:
 
 const unread = (first: Problem[], set: Settings): CheckResult => {
   const problems = first.slice(0, set.maxProblems);
-  return { rows: 0, format: 'none', groups: 0, problems, problemCount: first.length, truncated: first.length > problems.length, accepted: false };
+  return { rows: 0, format: 'none', groups: 0, problems, problemCount: first.length, truncated: first.length > problems.length, accepted: false, warnings: [] };
 };
 
 /**

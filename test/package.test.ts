@@ -172,7 +172,7 @@ test('the published library is the tested one: the built entry points give the s
     assert.deepEqual(built.checkJsonl(read(file)), checkJsonl(read(file)), file);
     assert.deepEqual(await node.checkPath(join(root, file)), { ...checkJsonl(read(file)) }, file);
   }
-  assert.deepEqual(Object.keys(built).sort(), ['CHECKER_MESSAGES', 'DEFAULT_FIELDS', 'MAX_FILE_BYTES', 'MAX_PROBLEMS_SHOWN', 'MIN_GROUPS', 'ROLES', 'checkFile', 'checkJsonl', 'createFileCheck', 'decodeUtf8', 'encodingProblem', 'fileProblems', 'problemLocation', 'resolveFields', 'summaryLines']);
+  assert.deepEqual(Object.keys(built).sort(), ['CHECKER_MESSAGES', 'DEFAULT_FIELDS', 'MAX_FILE_BYTES', 'MAX_PROBLEMS_SHOWN', 'MAX_WARNING_LINES', 'MIN_GROUPS', 'ROLES', 'checkFile', 'checkJsonl', 'createFileCheck', 'decodeUtf8', 'encodingProblem', 'fileProblems', 'problemLocation', 'resolveFields', 'summaryLines']);
   assert.deepEqual(Object.keys(node).filter((name) => !(name in built)).sort(), ['checkPath', 'checkStream']);
 });
 

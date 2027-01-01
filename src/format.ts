@@ -1,5 +1,5 @@
 // Turning results into text for a terminal. Nothing here reads or writes.
-import type { CheckResult, DetectedFormat, Problem } from './index.js';
+import type { CheckResult, DetectedFormat, Problem, Warning } from './index.js';
 
 export type FileReport = { file: string; result: CheckResult } | { file: string; error: string };
 
@@ -38,7 +38,13 @@ export function where(file: string, problem: Pick<Problem, 'row' | 'line'>): str
 }
 
 export function summaryLine(result: CheckResult): string {
-  return `${plural(result.rows, 'row')}, ${plural(result.groups, 'group')}, format: ${FORMATS[result.format]}, ${plural(result.problemCount, 'problem')}`;
+  return `${plural(result.rows, 'row')}, ${plural(result.groups, 'group')}, format: ${FORMATS[result.format]}, ${plural(result.problemCount, 'problem')}${result.warnings.length > 0 ? `, ${plural(result.warnings.length, 'warning')}` : ''}`;
+}
+
+/** "3 rows (lines 2, 5, 9)", with the number left out when only the first lines are kept. */
+export function warningRows({ rows, lines }: Pick<Warning, 'rows' | 'lines'>): string {
+  const more = rows > lines.length ? ` and ${(rows - lines.length).toLocaleString('en-US')} more` : '';
+  return `${plural(rows, 'row')} (${rows === 1 ? 'line' : 'lines'} ${lines.join(', ')}${more})`;
 }
 
 export function formatReport(report: FileReport, color: boolean): string {
@@ -52,6 +58,9 @@ export function formatReport(report: FileReport, color: boolean): string {
     lines.push('', `  ${paint('36', where(file, problem))}  ${paint('2', row)}  ${paint('31', printable(problem.message))}`, `      ${printable(problem.fix)}`);
   }
   if (result.truncated) lines.push('', `  ${paint('2', `… and ${plural(result.problemCount - result.problems.length, 'more problem')}. Raise --max-problems to list them.`)}`);
+  for (const warning of result.warnings) {
+    lines.push('', `  ${paint('36', `${file}:${warning.lines[0]}`)}  ${paint('33', `warning  ${printable(warning.message)}`)}: ${warningRows(warning)}`, `      ${printable(warning.fix)}`);
+  }
   return `${lines.join('\n')}\n`;
 }
 

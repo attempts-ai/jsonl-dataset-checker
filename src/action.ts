@@ -5,7 +5,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkTargets, exitCode, UsageError } from './cli.js';
 import { expandPatterns } from './glob.js';
-import { printable, summaryLine } from './format.js';
+import { printable, summaryLine, warningRows } from './format.js';
 import type { FileReport } from './format.js';
 import type { CheckOptions, CheckerFields } from './index.js';
 
@@ -59,10 +59,12 @@ export function readInputs(env: Env): ActionInputs {
   };
 }
 
-/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit. */
+/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit, and
+ *  one per kind of warning, which GitHub counts apart from errors. */
 export function annotate(reports: FileReport[], annotations: number, repoPath: (file: string) => string): string[] {
   const lines: string[] = [];
   let used = 0;
+  let warned = 0;
   for (const report of reports) {
     const file = repoPath(report.file);
     if ('error' in report) {
@@ -82,6 +84,15 @@ export function annotate(reports: FileReport[], annotations: number, repoPath: (
       }
     }
     if (result.truncated) lines.push(`  … and ${result.problemCount - result.problems.length} more in ${printable(report.file)}. Raise max-problems to list them.`);
+    for (const warning of result.warnings) {
+      const text = `${warningRows(warning)}. ${printable(warning.fix)}`;
+      if (warned < annotations) {
+        warned += 1;
+        lines.push(command('warning', { file, line: warning.lines[0], title: `JSONL dataset: ${printable(warning.message)}` }, text));
+      } else {
+        lines.push(`  ${printable(report.file)}:${warning.lines[0]}  Warning: ${printable(warning.message)}: ${text}`);
+      }
+    }
   }
   return lines;
 }

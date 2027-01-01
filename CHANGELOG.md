@@ -15,4 +15,5 @@ First release.
 - pre-commit hook (`.pre-commit-hooks.yaml`) that checks the `.jsonl` files in a commit.
 - Two input formats: an input with its expected output, and chat `messages`.
 - Options for the rules that are specific to Attempts: the 50 MB limit, the group rules, the `.jsonl` file name and the default field names.
+- A warning, with the number of rows and the first lines, when `input` or `expected` holds a bare JSON object or list instead of text. It is in the command's output, `--json` (`warnings`), the library result and the Action, and never changes the verdict or the exit code.
 - README section on datasets whose answers are JSON, with a script that turns bare objects into text. The input and expected example stores its JSON answers as text.

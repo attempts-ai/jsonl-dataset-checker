@@ -26,7 +26,7 @@ A dataset is a UTF-8 text file with one JSON object per line. Each row is in one
 | Every row | Each line is one JSON object | A complete `{...}` on a single line. An array, a bare value, a header or comment line, single quotes, a trailing comma, or an object spread over several lines is reported. |
 | Every row | A group key | By default the field `document_id`. It must not be missing, null or blank. Values are compared as text, so `1` and `"1"` are the same group. Turn off with `--no-groups`. |
 | File | At least 3 distinct group values | So the data can be split by group into training, validation and test. Change with `--min-groups`, or turn off with `--no-groups`. |
-| Input and expected rows | `input` and `expected` are not empty | Each is text, a JSON object or a list. Text that is only spaces is empty. A number, `true`, `false` or `null` on its own is reported. |
+| Input and expected rows | `input` and `expected` are not empty | Each is text, a JSON object or a list. Text that is only spaces is empty. A number, `true`, `false` or `null` on its own is reported. A bare object or list passes with a warning: see [When the answer is JSON](#when-the-answer-is-json). |
 | Chat rows | `messages` is a non-empty list | A row with a `messages` field is a chat row; `input` and `expected` are not read for it. |
 | Chat rows | Roles are `system`, `user`, `assistant` or `tool` | Every message is an object with one of these four roles, in lower case. |
 | Chat rows | The last message is from the assistant | It needs non-empty `content`, or a `tool_calls` list. That message is what the model learns to produce. |
@@ -47,7 +47,6 @@ These are **Attempts' rules by default**: the limits and field names are the one
 - Token counts, context length or cost.
 - The order of roles inside a chat, the content of messages before the last one, or whether `tools` and `tool_calls` follow a function schema.
 - Duplicate rows, or the same example under two group values.
-- Whether an answer that should be JSON is stored as text. A bare object in `expected` passes; see [When the answer is JSON](#when-the-answer-is-json).
 - Whether a particular base model or training service accepts the file. Their own validation has the last word.
 
 ## Quick start
@@ -89,6 +88,8 @@ Usage: jsonl-dataset-checker [options] <file...>
 | 1 | At least one file has problems. |
 | 2 | The command could not run: bad arguments, or a file that cannot be read. |
 
+A warning does not change the exit code. There is one: `input` or `expected` holds a bare JSON object or list instead of text.
+
 Colour is used only when the output is a terminal, and never when `NO_COLOR` is set. Files are read in pieces, so a large file is not held in memory as one string.
 
 ### pre-commit
@@ -109,6 +110,7 @@ Then run `pre-commit install` once. A commit with a broken row is stopped, and t
 - The `check-json` hook from `pre-commit-hooks` does not cover these files: it runs on files pre-commit recognises as JSON, and `.jsonl` is not one of them (tested with pre-commit 4.7.0 and pre-commit-hooks v6.0.0).
 - `args` takes the command line options above. `--no-groups` skips the group key that Attempts asks for; remove it if you train there. For other field names use, for example, `args: [--no-groups, --input-field, prompt, --expected-field, completion]`.
 - Every `.jsonl` file in the commit is checked. If some are not training data, such as logs, limit the hook with `files: ^data/.*\.jsonl$`.
+- pre-commit hides the output of a hook that passes, so a warning shows only with `verbose: true` under the hook.
 - `rev` is a full commit SHA because no version has been tagged yet.
 
 ### GitHub Actions
@@ -136,7 +138,7 @@ jobs:
 
 No version has been tagged yet, so the example uses `@main`. To keep the check from changing under you, replace `main` with a full commit SHA from this repository, as GitHub's security hardening guide recommends for third-party actions.
 
-Each problem is marked on its file and line in the pull request, and the job fails. GitHub shows at most 10 error annotations per step; the job log lists the rest.
+Each problem is marked on its file and line in the pull request, and the job fails. GitHub shows at most 10 error annotations per step; the job log lists the rest. A warning is marked on the first row it applies to and does not fail the job.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -209,6 +211,13 @@ type CheckResult = {
     message: string;
     fix: string;
   }[];
+  warnings: {              // rows that pass but would teach the wrong thing
+    code: 'json-not-text';
+    rows: number;          // how many
+    lines: number[];       // the first 5
+    message: string;
+    fix: string;
+  }[];
 };
 ```
 
@@ -263,7 +272,7 @@ If the model should reply in JSON, store that JSON as text:
 {"input": "Invoice 0092, total 310.50 USD, no PO number.", "expected": "{\"total\": 310.5, \"po_number\": null}"}
 ```
 
-A bare object, `"expected": {"total": 310.5, "po_number": null}`, passes this checker, because Attempts accepts it on upload. It is still a mistake to train on it. A model learns text, so something has to turn the object into text first, and Python's `str()` writes `{'total': 310.5, 'po_number': None}`. That is not valid JSON, and the model learns to copy it. This applies when you train on Attempts too; other trainers may do the same, or refuse the row.
+A bare object, `"expected": {"total": 310.5, "po_number": null}`, passes this checker with a warning, because Attempts accepts it on upload. It is still a mistake to train on it. A model learns text, so something has to turn the object into text first, and Python's `str()` writes `{'total': 310.5, 'po_number': None}`. That is not valid JSON, and the model learns to copy it. This applies when you train on Attempts too; other trainers may do the same, or refuse the row.
 
 This script writes a copy of `data.jsonl` with every bare object or list in `expected` turned into JSON text. Other rows keep their values:
 

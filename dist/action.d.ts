@@ -12,7 +12,8 @@ export type ActionInputs = {
     annotations: number;
 };
 export declare function readInputs(env: Env): ActionInputs;
-/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit. */
+/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit, and
+ *  one per kind of warning, which GitHub counts apart from errors. */
 export declare function annotate(reports: FileReport[], annotations: number, repoPath: (file: string) => string): string[];
 export declare function stepSummary(reports: FileReport[]): string;
 export type ActionIo = {

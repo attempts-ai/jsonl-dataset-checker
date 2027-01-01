@@ -5,7 +5,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkTargets, exitCode, UsageError } from './cli.js';
 import { expandPatterns } from './glob.js';
-import { printable, summaryLine } from './format.js';
+import { printable, summaryLine, warningRows } from './format.js';
 /** GitHub shows at most 10 error annotations from one step; the log keeps every problem. */
 export const DEFAULT_ANNOTATIONS = 10;
 const escapeData = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
@@ -52,10 +52,12 @@ export function readInputs(env) {
         annotations: whole(env, 'MAX_ANNOTATIONS') ?? DEFAULT_ANNOTATIONS,
     };
 }
-/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit. */
+/** The log lines for the reports: a summary per file, then one annotation per problem up to the limit, and
+ *  one per kind of warning, which GitHub counts apart from errors. */
 export function annotate(reports, annotations, repoPath) {
     const lines = [];
     let used = 0;
+    let warned = 0;
     for (const report of reports) {
         const file = repoPath(report.file);
         if ('error' in report) {
@@ -77,6 +79,16 @@ export function annotate(reports, annotations, repoPath) {
         }
         if (result.truncated)
             lines.push(`  … and ${result.problemCount - result.problems.length} more in ${printable(report.file)}. Raise max-problems to list them.`);
+        for (const warning of result.warnings) {
+            const text = `${warningRows(warning)}. ${printable(warning.fix)}`;
+            if (warned < annotations) {
+                warned += 1;
+                lines.push(command('warning', { file, line: warning.lines[0], title: `JSONL dataset: ${printable(warning.message)}` }, text));
+            }
+            else {
+                lines.push(`  ${printable(report.file)}:${warning.lines[0]}  Warning: ${printable(warning.message)}: ${text}`);
+            }
+        }
     }
     return lines;
 }
